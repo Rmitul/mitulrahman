@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Networking Projects Lab (5 Topologies &amp; CLI) | mitul.net</title>
+
+  <script src="js/theme.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] } } } };
+  </script>
+  <link rel="stylesheet" href="css/theme.css" />
+</head>
+<body class="font-sans antialiased site-grid-bg relative min-h-screen flex flex-col">
+
+  <!-- Unified Animated Network Topology Canvas -->
+  <canvas id="network-canvas" class="site-network-canvas" aria-hidden="true"></canvas>
+
+  <div id="toast-container" class="fixed bottom-24 right-4 sm:right-5 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+
+  <header class="sticky top-0 z-40 mitul-header">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <a href="index.html" class="flex items-center gap-2 shrink-0">
+          <div class="w-8 h-8 rounded-lg mitul-brand-icon flex items-center justify-center">
+            <i class="fa-solid fa-network-wired text-xs"></i>
+          </div>
+          <span class="mitul-brand-text text-sm sm:text-base hidden sm:inline">mitul<span class="dot-net">.net</span></span>
+        </a>
+        <span class="text-ink-subtle hidden sm:inline">/</span>
+        <a href="portfolio.html#labs" class="px-2.5 py-1.5 rounded-md ui-btn-secondary text-xs font-mono inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-arrow-left text-[10px]"></i>
+          <span>Back to Portfolio</span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" data-theme-toggle class="theme-toggle-btn" aria-label="Toggle color theme" aria-pressed="false">
+          <span class="theme-icon"><i data-theme-icon class="fa-solid fa-sun text-xs"></i></span>
+          <span data-theme-label>Light</span>
+        </button>
+        <a href="portfolio.html#contact" class="px-3.5 py-2 rounded-lg text-xs font-mono ui-btn-sky inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-paper-plane text-[10px]"></i>
+          <span>Hire Me</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+
+    <section class="mb-7">
+      <div class="font-mono text-xs text-sky-accent uppercase tracking-wider mb-1.5">
+        project-selector (5 topologies)
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-extrabold text-ink tracking-tight mb-4">
+        Computer Networking Projects — Design &amp; CLI Lab
+      </h1>
+
+      <div id="project-tabs-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
+    </section>
+
+    <section class="space-y-6">
+      <div class="ui-card rounded-xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span id="active-proj-badge" class="font-mono text-[11px] px-2.5 py-0.5 rounded ui-badge font-semibold"></span>
+          <span id="active-proj-tools" class="font-mono text-xs text-ink-muted"></span>
+        </div>
+        <h2 id="active-proj-title" class="text-xl sm:text-3xl font-bold text-ink tracking-tight mb-2"></h2>
+        <p id="active-proj-desc" class="text-sm text-ink-muted leading-relaxed"></p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <div class="lg:col-span-7 ui-card rounded-xl p-5 sm:p-6 flex flex-col justify-between">
+          <div class="flex items-center justify-between pb-3 mb-4 border-b border-theme">
+            <span class="font-mono text-xs text-sky-accent font-semibold flex items-center gap-2">
+              <i class="fa-solid fa-diagram-project"></i>
+              <span>NETWORK DESIGN TOPOLOGY</span>
+            </span>
+            <span class="font-mono text-[11px] text-ink-muted">Click a node to inspect CLI</span>
+          </div>
+
+          <div class="w-full overflow-x-auto rounded-lg topo-stage p-3">
+            <svg viewBox="0 0 640 330" class="w-full h-auto min-w-[460px] select-none" role="img" aria-label="Project Network Topology">
+              <line x1="320" y1="62" x2="170" y2="175" stroke-width="2" class="topo-line packet-line" />
+              <line x1="320" y1="62" x2="470" y2="175" stroke-width="2" class="topo-line packet-line" />
+              <line x1="170" y1="205" x2="320" y2="285" stroke-width="1.8" class="topo-line-muted packet-line" />
+              <line x1="470" y1="205" x2="320" y2="285" stroke-width="1.8" class="topo-line-muted packet-line" />
+
+              <g class="cursor-pointer" onclick="selectProjectNode(0)">
+                <rect id="proj-node-0" x="200" y="14" width="240" height="52" rx="10" stroke-width="2" class="topo-node active" />
+                <text id="proj-node-0-title" x="320" y="36" text-anchor="middle" font-family="Inter" font-weight="700" font-size="12" class="topo-node-title">Node A</text>
+                <text id="proj-node-0-sub" x="320" y="53" text-anchor="middle" font-family="JetBrains Mono" font-size="10" class="topo-node-sub">Subtitle A</text>
+              </g>
+
+              <g class="cursor-pointer" onclick="selectProjectNode(1)">
+                <rect id="proj-node-1" x="55" y="155" width="230" height="52" rx="10" stroke-width="1.6" class="topo-node" />
+                <text id="proj-node-1-title" x="170" y="177" text-anchor="middle" font-family="Inter" font-weight="700" font-size="12" class="topo-node-title">Node B</text>
+                <text id="proj-node-1-sub" x="170" y="194" text-anchor="middle" font-family="JetBrains Mono" font-size="10" class="topo-node-sub-muted">Subtitle B</text>
+              </g>
+
+              <g class="cursor-pointer" onclick="selectProjectNode(2)">
+                <rect id="proj-node-2" x="355" y="155" width="230" height="52" rx="10" stroke-width="1.6" class="topo-node" />
+                <text id="proj-node-2-title" x="470" y="177" text-anchor="middle" font-family="Inter" font-weight="700" font-size="12" class="topo-node-title">Node C</text>
+                <text id="proj-node-2-sub" x="470" y="194" text-anchor="middle" font-family="JetBrains Mono" font-size="10" class="topo-node-sub-muted">Subtitle C</text>
+              </g>
+
+              <g class="cursor-pointer" onclick="selectProjectNode(3)">
+                <rect id="proj-node-3" x="180" y="262" width="280" height="48" rx="10" stroke-width="1.6" class="topo-node" />
+                <text id="proj-node-3-title" x="320" y="283" text-anchor="middle" font-family="Inter" font-weight="700" font-size="12" class="topo-node-title">Node D</text>
+                <text id="proj-node-3-sub" x="320" y="299" text-anchor="middle" font-family="JetBrains Mono" font-size="10" class="topo-node-sub-muted">Subtitle D</text>
+              </g>
+            </svg>
+          </div>
+
+          <div id="project-node-buttons" class="mt-4 pt-4 border-t border-theme flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="lg:col-span-5 ui-card rounded-xl p-5 sm:p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between pb-3 mb-4 border-b border-theme gap-2">
+              <div>
+                <span id="node-cli-badge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded ui-badge font-semibold"></span>
+                <h3 id="node-cli-title" class="text-lg font-bold text-ink mt-1.5"></h3>
+              </div>
+              <button type="button" onclick="copyActiveProjectCLI()" class="px-3 py-1.5 rounded-lg ui-btn-secondary text-xs font-mono inline-flex items-center gap-1.5 shrink-0">
+                <i class="fa-regular fa-copy"></i> Copy
+              </button>
+            </div>
+
+            <p id="node-cli-note" class="text-xs sm:text-sm text-ink-muted mb-4 leading-relaxed"></p>
+
+            <div class="rounded-lg ui-code-box p-4 font-mono text-xs overflow-x-auto leading-relaxed">
+              <pre id="node-cli-code" class="whitespace-pre-wrap text-sky-300"></pre>
+            </div>
+          </div>
+
+          <div class="mt-5 pt-3 border-t border-theme text-[11px] font-mono text-ink-muted flex items-center justify-between">
+            <span>LAB: Packet Tracer / GNS3 / CLI</span>
+            <span class="text-sky-accent font-semibold">VERIFIED</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="mitul-footer py-6 text-xs font-mono">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span><strong class="mitul-brand-text">mitul<span class="dot-net">.net</span></strong> • 5 Networking Projects Lab</span>
+      <span>Mitul Rahman • Dinajpur, Bangladesh</span>
+    </div>
+  </footer>
+
+  <script>
+    const networkingProjects = [
+      {
+        badge: "PROJECT 01 • ENTERPRISE LAB",
+        title: "Enterprise Multi-Router & VLAN Lab Topology",
+        tools: "Cisco IOS • MikroTik RouterOS • 802.1Q VLAN • OSPF • NAT/PAT • ACL",
+        desc: "Configured multi-area OSPF routing, VLANs, and Inter-VLAN routing across Cisco and MikroTik routers, enforced DHCP/DNS/NAT/PAT/ACL policies, and analyzed traffic with Wireshark and Windows PowerShell.",
+        nodes: [
+          {
+            title: "MikroTik Edge Gateway",
+            sub: "WAN • Masquerade NAT • OSPF",
+            badge: "MIKROTIK ROUTEROS",
+            note: "Edge gateway performing source NAT/PAT for internal subnets, firewall filtering, and OSPF peering.",
+            code: `/ip address add address=192.168.100.2/24 interface=ether1-WAN\n/ip firewall nat add chain=srcnat out-interface=ether1-WAN action=masquerade\n/routing ospf instance add name=ospf-core router-id=1.1.1.1`
+          },
+          {
+            title: "Cisco IOS Core Router",
+            sub: "Multi-Area OSPF • ACL Security",
+            badge: "CISCO IOS CLI",
+            note: "Core routing across OSPF areas with extended ACL policies controlling subnet reachability.",
+            code: `router ospf 10\n router-id 2.2.2.2\n network 10.0.0.0 0.0.0.3 area 0\n network 10.10.0.0 0.0.255.255 area 10\nshow ip ospf neighbor`
+          },
+          {
+            title: "L3 Switch & VLANs",
+            sub: "VLAN 10 / 20 / 30 • Trunking",
+            badge: "802.1Q SWITCHING",
+            note: "Segmented departments using VLANs and trunk links with Inter-VLAN routing.",
+            code: `vlan 10\n name ADMIN\nvlan 20\n name STAFF\ninterface GigabitEthernet0/1\n switchport trunk encapsulation dot1q\n switchport mode trunk`
+          },
+          {
+            title: "DHCP / DNS & Diagnostics",
+            sub: "IP Pools • Wireshark • PowerShell",
+            badge: "SERVICES & ANALYSIS",
+            note: "DHCP/DNS services and packet inspection using Wireshark and Windows PowerShell.",
+            code: `ip dhcp pool LAN_POOL\n network 10.10.10.0 255.255.255.0\n default-router 10.10.10.1\n dns-server 8.8.8.8\nPS C:\\> Test-NetConnection 8.8.8.8 -InformationLevel Detailed`
+          }
+        ]
+      },
+      {
+        badge: "PROJECT 02 • DUAL-WAN & QOS",
+        title: "MikroTik Dual-WAN Failover & QoS Queue Lab",
+        tools: "MikroTik RouterOS • Recursive Routes • Mangle • Simple/PCQ Queues",
+        desc: "Designed redundant ISP1 and ISP2 WAN links with recursive failover monitoring, policy/mangle marks, and per-client bandwidth allocation in MikroTik RouterOS.",
+        nodes: [
+          {
+            title: "ISP1 Primary Uplink",
+            sub: "Gateway 203.0.113.1 • Distance 1",
+            badge: "PRIMARY WAN",
+            note: "Primary ISP interface monitored via recursive check-gateway for automatic failover.",
+            code: `/ip route\nadd dst-address=8.8.8.8 gateway=203.0.113.1 scope=10\nadd dst-address=0.0.0.0/0 gateway=8.8.8.8 target-scope=11 check-gateway=ping distance=1`
+          },
+          {
+            title: "ISP2 Backup Uplink",
+            sub: "Gateway 198.51.100.1 • Distance 2",
+            badge: "FAILOVER WAN",
+            note: "Backup WAN link takes over seamlessly when ISP1 becomes unreachable.",
+            code: `/ip route\nadd dst-address=0.0.0.0/0 gateway=198.51.100.1 distance=2 comment="Backup ISP Failover"\n/ip route print where active=yes`
+          },
+          {
+            title: "Mangle & NAT Rules",
+            sub: "Traffic Marking • Masquerade",
+            badge: "FIREWALL MANGLE",
+            note: "Marks LAN traffic and applies masquerade NAT across active WAN interfaces.",
+            code: `/ip firewall mangle\nadd chain=prerouting src-address=192.168.50.0/24 action=mark-connection new-connection-mark=lan_conn passthrough=yes\n/ip firewall nat\nadd chain=srcnat out-interface-list=WAN action=masquerade`
+          },
+          {
+            title: "Bandwidth Queue & Monitor",
+            sub: "Queue Tree / Simple Queue",
+            badge: "QOS & MONITORING",
+            note: "Prevents bandwidth saturation by capping heavy bulk transfers and prioritizing interactive traffic.",
+            code: `/queue simple\nadd name="Office-LAN-Cap" target=192.168.50.0/24 max-limit=50M/50M priority=4/4\n/tool torch interface=ether1-WAN`
+          }
+        ]
+      },
+      {
+        badge: "PROJECT 03 • CAMPUS BACKBONE",
+        title: "Multi-Area OSPF & ACL Campus Backbone",
+        tools: "Cisco IOS • OSPF Area 0/10/20 • Summarization • Extended ACL",
+        desc: "Built a hierarchical campus routing design using OSPF Area 0 backbone, Area 10/20 branches, route summarization, and extended ACLs to restrict unauthorized subnet access.",
+        nodes: [
+          {
+            title: "Backbone Router (Area 0)",
+            sub: "ABR • Route Summarization",
+            badge: "OSPF BACKBONE",
+            note: "Acts as Area Border Router summarizing internal campus prefixes into Area 0.",
+            code: `router ospf 1\n router-id 10.255.255.1\n area 10 range 172.16.10.0 255.255.255.0\n area 20 range 172.16.20.0 255.255.255.0`
+          },
+          {
+            title: "Academic Block (Area 10)",
+            sub: "172.16.10.0/24 • OSPF Auth",
+            badge: "CAMPUS AREA 10",
+            note: "Academic subnet participating in OSPF Area 10 with MD5 interface authentication.",
+            code: `interface GigabitEthernet0/1\n ip address 172.16.10.1 255.255.255.0\n ip ospf message-digest-key 1 md5 CampusOspfKey2026\n ip ospf authentication message-digest`
+          },
+          {
+            title: "Lab & Guest Segment (Area 20)",
+            sub: "172.16.20.0/24 • Guest Isolation",
+            badge: "CAMPUS AREA 20",
+            note: "Isolates guest/lab traffic from core administrative servers via ACLs.",
+            code: `ip access-list extended RESTRICT_GUEST_MGMT\n deny   ip 172.16.20.0 0.0.0.255 172.16.99.0 0.0.0.255 log\n permit ip any any`
+          },
+          {
+            title: "OSPF Table Verification",
+            sub: "show ip route ospf • Neighbors",
+            badge: "VERIFICATION CLI",
+            note: "Commands used to verify OSPF neighbor state FULL and inter-area route propagation.",
+            code: `show ip ospf neighbor\nshow ip route ospf\nshow access-lists RESTRICT_GUEST_MGMT`
+          }
+        ]
+      },
+      {
+        badge: "PROJECT 04 • LINUX & DMZ",
+        title: "Linux DHCP, DNS & Firewall DMZ Lab",
+        tools: "Linux CLI • Permissions & Users • DHCP/DNS • DMZ Firewall",
+        desc: "Administered Linux server networking, user/group permissions, local DNS/DHCP services, and DMZ firewall rules to protect internal infrastructure.",
+        nodes: [
+          {
+            title: "Linux Server Core",
+            sub: "CLI • Users & File Permissions",
+            badge: "LINUX ADMIN",
+            note: "Configured network interfaces, sudoers/users, and strict file/directory permissions.",
+            code: `ip a\nsudo adduser netadmin\nsudo chmod 640 /etc/netplan/01-netcfg.yaml\nsudo netplan apply`
+          },
+          {
+            title: "DHCP & DNS Service",
+            sub: "IP Leasing • Name Resolution",
+            badge: "NETWORK SERVICES",
+            note: "Verified DHCP client leases and internal/external DNS resolution on Linux.",
+            code: `dig @127.0.0.1 internal.mitul.net\ncat /etc/resolv.conf\nsystemctl status systemd-resolved --no-pager`
+          },
+          {
+            title: "DMZ Zone & Policy",
+            sub: "192.168.200.0/28 • Segregated",
+            badge: "DMZ SEGMENT",
+            note: "Places public-facing services in a DMZ so a compromised service cannot directly enter internal LAN.",
+            code: `sudo sysctl -w net.ipv4.ip_forward=1\nsudo iptables -t nat -A POSTROUTING -s 192.168.200.0/28 -o eth0 -j MASQUERADE`
+          },
+          {
+            title: "Firewall Filter Rules",
+            sub: "Stateful Inspection • Drop Policy",
+            badge: "PERIMETER SECURITY",
+            note: "Allows established/related sessions and restricts unsolicited inbound traffic.",
+            code: `sudo iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT\nsudo iptables -A INPUT -p tcp --dport 22 -j ACCEPT\nsudo iptables -L -n -v`
+          }
+        ]
+      },
+      {
+        badge: "PROJECT 05 • PACKET ANALYSIS",
+        title: "Wireshark & PowerShell Packet Diagnostics",
+        tools: "Wireshark • Windows PowerShell • Packet Tracer • GNS3",
+        desc: "Diagnosed routing loops, DHCP/DNS delays, and packet drops by capturing live frames in Wireshark and running network diagnostics in Windows PowerShell.",
+        nodes: [
+          {
+            title: "Wireshark Capture Engine",
+            sub: "OSPF • ARP • DHCP • TCP Filters",
+            badge: "WIRESHARK ANALYSIS",
+            note: "Display filters used to isolate control-plane hellos, DHCP handshakes, and retransmissions.",
+            code: `# Wireshark Display Filters\nospf || arp || bootp || dns\ntcp.analysis.retransmission || tcp.analysis.duplicate_ack`
+          },
+          {
+            title: "PowerShell Connectivity Check",
+            sub: "Test-NetConnection • Resolve-DnsName",
+            badge: "POWERSHELL CLI",
+            note: "Tests TCP ports, ICMP reachability, and DNS resolution from Windows endpoints.",
+            code: `PS C:\\> Resolve-DnsName google.com -Type A\nPS C:\\> Test-NetConnection -ComputerName 10.0.0.1 -Port 22`
+          },
+          {
+            title: "Routing & ARP Inspection",
+            sub: "Get-NetRoute • Get-NetNeighbor",
+            badge: "HOST TABLE AUDIT",
+            note: "Audits local IP routes and ARP neighbor mappings to spot gateway or MAC mismatches.",
+            code: `PS C:\\> Get-NetRoute -AddressFamily IPv4 | Where-Object {$_.DestinationPrefix -like "10.*"}\nPS C:\\> Get-NetNeighbor -AddressFamily IPv4`
+          },
+          {
+            title: "Bottleneck Resolution Log",
+            sub: "MTU • Latency • ACL Hit Count",
+            badge: "ROOT CAUSE REPORT",
+            note: "Correlates RTT spikes and dropped packets with ACL rules or interface errors.",
+            code: `PS C:\\> tracert -d 8.8.8.8\nPS C:\\> ping -n 10 -l 1472 10.0.0.1`
+          }
+        ]
+      }
+    ];
+
+    let currentProjIdx = 0;
+    let currentNodeIdx = 0;
+
+    function getInitialProjectIndex() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const p = Number(params.get('project'));
+        if (!Number.isNaN(p) && p >= 0 && p < networkingProjects.length) return p;
+      } catch (_) {}
+      return 0;
+    }
+
+    function renderTopProjectTabs() {
+      const container = document.getElementById('project-tabs-container');
+      if (!container) return;
+      container.innerHTML = '';
+
+      networkingProjects.forEach((proj, idx) => {
+        const isActive = idx === currentProjIdx;
+        const icons = ['fa-sitemap', 'fa-code-branch', 'fa-network-wired', 'fa-shield-halved', 'fa-wave-square'];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => loadProject(idx);
+        btn.className = isActive
+          ? 'text-left px-3.5 py-2.5 rounded-lg font-mono text-xs font-semibold ui-btn-soft inline-flex items-center gap-2 min-w-0'
+          : 'text-left px-3.5 py-2.5 rounded-lg font-mono text-xs font-medium ui-btn-secondary inline-flex items-center gap-2 min-w-0';
+        btn.innerHTML = `<i class="fa-solid ${icons[idx % icons.length]} shrink-0 ${isActive ? '' : 'text-sky-accent'}"></i><span class="truncate">0${idx + 1}. ${proj.title}</span>`;
+        container.appendChild(btn);
+      });
+    }
+
+    function loadProject(projIdx) {
+      currentProjIdx = projIdx;
+      currentNodeIdx = 0;
+      const proj = networkingProjects[projIdx] || networkingProjects[0];
+
+      renderTopProjectTabs();
+
+      document.getElementById('active-proj-badge').textContent = proj.badge;
+      document.getElementById('active-proj-tools').textContent = proj.tools;
+      document.getElementById('active-proj-title').textContent = proj.title;
+      document.getElementById('active-proj-desc').textContent = proj.desc;
+
+      proj.nodes.forEach((n, i) => {
+        const nTitle = document.getElementById(`proj-node-${i}-title`);
+        const nSub = document.getElementById(`proj-node-${i}-sub`);
+        if (nTitle) nTitle.textContent = n.title;
+        if (nSub) nSub.textContent = n.sub;
+      });
+
+      const btnWrap = document.getElementById('project-node-buttons');
+      if (btnWrap) {
+        btnWrap.innerHTML = '';
+        proj.nodes.forEach((n, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.id = `node-switch-btn-${i}`;
+          b.onclick = () => selectProjectNode(i);
+          b.className = 'px-3 py-1.5 rounded-lg text-xs font-mono ui-tag';
+          b.innerHTML = `<i class="fa-solid fa-server text-[10px]"></i><span>${n.title}</span>`;
+          btnWrap.appendChild(b);
+        });
+      }
+
+      selectProjectNode(0);
+    }
+
+    function selectProjectNode(nodeIdx) {
+      currentNodeIdx = nodeIdx;
+      const proj = networkingProjects[currentProjIdx] || networkingProjects[0];
+      const node = proj.nodes[nodeIdx] || proj.nodes[0];
+
+      document.getElementById('node-cli-badge').textContent = node.badge;
+      document.getElementById('node-cli-title').textContent = node.title;
+      document.getElementById('node-cli-note').textContent = node.note;
+      document.getElementById('node-cli-code').textContent = node.code;
+
+      proj.nodes.forEach((_, i) => {
+        const rect = document.getElementById(`proj-node-${i}`);
+        if (rect) rect.classList.toggle('active', i === nodeIdx);
+        const switchBtn = document.getElementById(`node-switch-btn-${i}`);
+        if (switchBtn) switchBtn.classList.toggle('active', i === nodeIdx);
+      });
+    }
+
+    function copyActiveProjectCLI() {
+      const node = networkingProjects[currentProjIdx].nodes[currentNodeIdx];
+      const ta = document.createElement('textarea');
+      ta.value = node.code;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        showToast(document.execCommand('copy') ? `${node.title} CLI copied` : 'Copy failed');
+      } catch (e) {
+        showToast('Copy failed');
+      }
+      ta.remove();
+    }
+
+    function showToast(msg) {
+      const c = document.getElementById('toast-container');
+      if (!c) return;
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-lg ui-toast font-mono text-xs';
+      el.innerHTML = `<i class="fa-solid fa-circle-check text-sky-400"></i><span></span>`;
+      el.querySelector('span').textContent = String(msg || '');
+      c.appendChild(el);
+      setTimeout(() => el.remove(), 2400);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadProject(getInitialProjectIndex());
+      const scrollTopBtn = document.getElementById('scroll-top-btn');
+      window.addEventListener('scroll', () => {
+        if (scrollTopBtn) {
+          scrollTopBtn.classList.toggle('visible', (window.scrollY || window.pageYOffset) > 280);
+        }
+      }, { passive: true });
+      if (scrollTopBtn) {
+        scrollTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+      }
+    });
+  </script>
+
+  <!-- Smooth Scroll to Top Button -->
+  <button type="button" id="scroll-top-btn" class="scroll-top-btn" aria-label="Scroll to top" title="Back to top">
+    <i class="fa-solid fa-arrow-up text-xs"></i>
+  </button>
+
+  <!-- Floating Sticky CLI Assistant Button -->
+  <a href="cli.html" class="cli-floating-btn" aria-label="Open CLI Assistant" title="Open Interactive CLI Assistant">
+    <span class="cli-fab-icon">
+      <i class="fa-solid fa-terminal"></i>
+      <span class="cli-fab-dot" aria-hidden="true"></span>
+    </span>
+    <span class="cli-fab-text">
+      <span class="cli-fab-title">CLI Assistant</span>
+      <span class="cli-fab-sub">Interactive Console</span>
+    </span>
+    <span class="cli-fab-arrow" aria-hidden="true">
+      <i class="fa-solid fa-arrow-right"></i>
+    </span>
+  </a>
+
+  <script src="js/network-bg.js"></script>
+</body>
+</html>

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project 04: Linux DHCP, DNS &amp; Firewall DMZ | mitul.net</title>
+
+  <script src="js/theme.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] } } } };
+  </script>
+  <link rel="stylesheet" href="css/theme.css" />
+</head>
+<body class="font-sans antialiased site-grid-bg relative min-h-screen flex flex-col">
+
+  <!-- Unified Animated Network Topology Canvas -->
+  <canvas id="network-canvas" class="site-network-canvas" aria-hidden="true"></canvas>
+
+  <div id="toast-container" class="fixed bottom-24 right-4 sm:right-5 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+
+  <header class="sticky top-0 z-40 mitul-header">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <a href="index.html" class="flex items-center gap-2 shrink-0">
+          <div class="w-8 h-8 rounded-lg mitul-brand-icon flex items-center justify-center">
+            <i class="fa-solid fa-network-wired text-xs"></i>
+          </div>
+          <span class="mitul-brand-text text-sm sm:text-base hidden sm:inline">mitul<span class="dot-net">.net</span></span>
+        </a>
+        <span class="text-ink-subtle hidden sm:inline">/</span>
+        <a href="portfolio.html#labs" class="px-2.5 py-1.5 rounded-md ui-btn-secondary text-xs font-mono inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-arrow-left text-[10px]"></i>
+          <span>Portfolio</span>
+        </a>
+        <a href="network-projects.html?project=3" class="px-2.5 py-1.5 rounded-md ui-btn-secondary text-xs font-mono hidden md:inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-layer-group text-[10px] text-sky-accent"></i>
+          <span>All 5 Projects</span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" data-theme-toggle class="theme-toggle-btn" aria-label="Toggle color theme" aria-pressed="false">
+          <span class="theme-icon"><i data-theme-icon class="fa-solid fa-sun text-xs"></i></span>
+          <span data-theme-label>Light</span>
+        </button>
+        <a href="portfolio.html#contact" class="px-3.5 py-2 rounded-lg text-xs font-mono ui-btn-sky inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-paper-plane text-[10px]"></i>
+          <span>Hire Me</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
+
+    <nav aria-label="Switch Project Page" class="ui-card rounded-xl p-3.5">
+      <div class="text-[10px] font-mono uppercase text-ink-muted mb-2.5 flex items-center justify-between">
+        <span>project-pages (01 — 05)</span>
+        <span class="text-sky-accent font-semibold">ACTIVE: 04</span>
+      </div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        <a href="project-01-enterprise-vlan-ospf.html" class="px-3 py-2 rounded-lg font-mono text-xs ui-btn-secondary inline-flex items-center gap-1.5 min-w-0"><i class="fa-solid fa-sitemap shrink-0 text-sky-accent"></i><span class="truncate">01. Enterprise Multi-Router &amp; VLAN</span></a>
+        <a href="project-02-mikrotik-dual-wan-qos.html" class="px-3 py-2 rounded-lg font-mono text-xs ui-btn-secondary inline-flex items-center gap-1.5 min-w-0"><i class="fa-solid fa-code-branch shrink-0 text-sky-accent"></i><span class="truncate">02. MikroTik Dual-WAN &amp; QoS</span></a>
+        <a href="project-03-ospf-acl-campus-backbone.html" class="px-3 py-2 rounded-lg font-mono text-xs ui-btn-secondary inline-flex items-center gap-1.5 min-w-0"><i class="fa-solid fa-network-wired shrink-0 text-sky-accent"></i><span class="truncate">03. Multi-Area OSPF &amp; ACL</span></a>
+        <a href="project-04-linux-dhcp-dns-dmz.html" class="px-3 py-2 rounded-lg font-mono text-xs ui-btn-soft font-semibold inline-flex items-center gap-1.5 min-w-0"><i class="fa-solid fa-shield-halved shrink-0"></i><span class="truncate">04. Linux DHCP, DNS &amp; DMZ</span></a>
+        <a href="project-05-wireshark-powershell-diagnostics.html" class="px-3 py-2 rounded-lg font-mono text-xs ui-btn-secondary inline-flex items-center gap-1.5 min-w-0"><i class="fa-solid fa-wave-square shrink-0 text-sky-accent"></i><span class="truncate">05. Wireshark &amp; PowerShell</span></a>
+      </div>
+    </nav>
+
+    <section class="ui-card rounded-xl p-6 sm:p-8">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <span class="font-mono text-[11px] px-2.5 py-1 rounded ui-badge font-semibold">PROJECT 04 • LINUX ADMINISTRATION &amp; DMZ SECURITY</span>
+        <span class="font-mono text-xs text-ink-muted">Linux CLI • File Permissions • User Management • DHCP/DNS • DMZ Firewall</span>
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-extrabold text-ink tracking-tight mb-3">Linux DHCP, DNS &amp; Firewall DMZ Lab</h1>
+      <p class="text-ink-muted text-sm sm:text-base leading-relaxed max-w-4xl">
+        Configured Linux networking, CLI user accounts, file permissions, DHCP/DNS name resolution, and perimeter firewall rules separating a DMZ segment from internal network resources.
+      </p>
+    </section>
+
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <div class="lg:col-span-7 ui-card rounded-xl p-5 sm:p-6 flex flex-col justify-between">
+        <div class="flex items-center justify-between pb-3 mb-4 border-b border-theme">
+          <span class="font-mono text-xs text-sky-accent font-semibold flex items-center gap-2">
+            <i class="fa-solid fa-diagram-project"></i>
+            <span>NETWORK DESIGN TOPOLOGY</span>
+          </span>
+          <span class="font-mono text-[11px] text-ink-muted">Click any node to inspect CLI</span>
+        </div>
+
+        <div class="w-full overflow-x-auto rounded-lg topo-stage p-3">
+          <svg viewBox="0 0 640 330" class="w-full h-auto min-w-[460px] select-none" role="img" aria-label="Linux DHCP, DNS and Firewall DMZ Topology">
+            <line x1="320" y1="62" x2="170" y2="175" stroke-width="2" class="topo-line packet-line" />
+            <line x1="320" y1="62" x2="470" y2="175" stroke-width="2" class="topo-line packet-line" />
+            <line x1="170" y1="205" x2="320" y2="285" stroke-width="1.8" class="topo-line-muted packet-line" />
+            <line x1="470" y1="205" x2="320" y2="285" stroke-width="1.8" class="topo-line-muted packet-line" />
+
+            <g class="cursor-pointer" onclick="selectNode(0)">
+              <rect id="node-rect-0" x="195" y="14" width="250" height="52" rx="10" stroke-width="2" class="topo-node active" />
+              <text x="320" y="36" text-anchor="middle" font-family="Inter" font-weight="700" font-size="12" class="topo-node-title">Linux Server &amp; CLI Admin</text>
+              <text x="320" y="53" text-anchor="middle" font-family="JetBrains Mono" font-size="10" class="topo-node-sub">Users • Permissions • IP Config</text>
+            </g>
+
+            <g class="cursor-pointer" onclick="selectNode(1)">
+              <rect id="node-rect-1" x="50" y="155" width="240" height="52" rx="10" stroke-width="1.6" class="topo-node" />
+              <text x="170" y="177" text-anchor="middle" font-family="Inter" font-weight="700" font-size="12" class="topo-node-title">DHCP &amp; DNS Service Node</text>
+              <text x="170" y="194" text-anchor="middle" font-family="JetBrains Mono" font-size="10" class="topo-node-sub-muted">Leases • Zone &amp; Resolver Check</text>
+            </g>
+
+            <g class="cursor-pointer" onclick="selectNode(2)">
+              <rect id="node-rect-2" x="350" y="155" width="240" height="52" rx="10" stroke-width="1.6" class="topo-node" />
+              <text x="470" y="177" text-anchor="middle" font-family="Inter" font-weight="700" font-size="12" class="topo-node-title">DMZ Zone (192.168.200.0/28)</text>
+              <text x="470" y="194" text-anchor="middle" font-family="JetBrains Mono" font-size="10" class="topo-node-sub-muted">Isolated Service Segment</text>
+            </g>
+
+            <g class="cursor-pointer" onclick="selectNode(3)">
+              <rect id="node-rect-3" x="175" y="262" width="290" height="48" rx="10" stroke-width="1.6" class="topo-node" />
+              <text x="320" y="283" text-anchor="middle" font-family="Inter" font-weight="700" font-size="12" class="topo-node-title">Firewall &amp; Socket Hardening</text>
+              <text x="320" y="299" text-anchor="middle" font-family="JetBrains Mono" font-size="10" class="topo-node-sub-muted">IPTABLES • SSH • Port Audit</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="mt-4 pt-4 border-t border-theme flex flex-wrap gap-2">
+          <button type="button" id="nbtn-0" onclick="selectNode(0)" class="px-3 py-1.5 rounded-lg text-xs font-mono ui-tag active">Linux CLI &amp; Perms</button>
+          <button type="button" id="nbtn-1" onclick="selectNode(1)" class="px-3 py-1.5 rounded-lg text-xs font-mono ui-tag">DHCP &amp; DNS</button>
+          <button type="button" id="nbtn-2" onclick="selectNode(2)" class="px-3 py-1.5 rounded-lg text-xs font-mono ui-tag">DMZ Routing</button>
+          <button type="button" id="nbtn-3" onclick="selectNode(3)" class="px-3 py-1.5 rounded-lg text-xs font-mono ui-tag">Firewall Rules</button>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 ui-card rounded-xl p-5 sm:p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-start justify-between pb-3 mb-4 border-b border-theme gap-2">
+            <div>
+              <span id="cli-badge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded ui-badge font-semibold"></span>
+              <h2 id="cli-title" class="text-lg font-bold text-ink mt-1.5"></h2>
+            </div>
+            <button type="button" onclick="copyCLI()" class="px-3 py-1.5 rounded-lg ui-btn-secondary text-xs font-mono inline-flex items-center gap-1.5 shrink-0">
+              <i class="fa-regular fa-copy"></i> Copy
+            </button>
+          </div>
+
+          <p id="cli-note" class="text-xs sm:text-sm text-ink-muted mb-4 leading-relaxed"></p>
+
+          <div class="rounded-lg ui-code-box p-4 font-mono text-xs overflow-x-auto leading-relaxed">
+            <pre id="cli-code" class="whitespace-pre-wrap text-sky-300"></pre>
+          </div>
+        </div>
+
+        <div class="mt-5 pt-3 border-t border-theme flex items-center justify-between text-xs font-mono">
+          <a href="project-03-ospf-acl-campus-backbone.html" class="text-ink-muted hover:text-sky-accent">&larr; Project 03</a>
+          <a href="project-05-wireshark-powershell-diagnostics.html" class="text-sky-accent hover:underline font-medium">Next: Project 05 &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="mitul-footer py-6 text-xs font-mono">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span><strong class="mitul-brand-text">mitul<span class="dot-net">.net</span></strong> • Linux DHCP, DNS &amp; Firewall DMZ Lab</span>
+      <span>Mitul Rahman • Dinajpur, Bangladesh</span>
+    </div>
+  </footer>
+
+  <script>
+    const nodesData = [
+      {
+        badge: "LINUX SYSTEM ADMIN",
+        title: "Network Interfaces, Users & File Permissions",
+        note: "Manages Linux interfaces, user accounts, and restricted file permissions from CLI.",
+        code: `ip -br a\nsudo adduser netadmin\nsudo chmod 640 /etc/netplan/01-netcfg.yaml\nsudo chown root:adm /var/log/syslog`
+      },
+      {
+        badge: "DHCP & DNS SERVICES",
+        title: "DNS Name Resolution & Service Health",
+        note: "Verifies local and external DNS resolution alongside network service units.",
+        code: `dig @127.0.0.1 internal.mitul.net\ncat /etc/resolv.conf\nsystemctl status systemd-resolved --no-pager`
+      },
+      {
+        badge: "DMZ SEGMENTATION",
+        title: "DMZ Forwarding & NAT Policy",
+        note: "Enables IP forwarding and isolates DMZ traffic cleanly.",
+        code: `sudo sysctl -w net.ipv4.ip_forward=1\nsudo iptables -t nat -A POSTROUTING -s 192.168.200.0/28 -o eth0 -j MASQUERADE`
+      },
+      {
+        badge: "FIREWALL & PORTS",
+        title: "Stateful Firewall Rules & Socket Audit",
+        note: "Allows established sessions and SSH access while auditing open ports.",
+        code: `sudo iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT\nsudo iptables -A INPUT -p tcp --dport 22 -j ACCEPT\nsudo ss -tulnp`
+      }
+    ];
+
+    let activeIdx = 0;
+
+    function selectNode(idx) {
+      const safeIdx = (typeof idx === 'number' && idx >= 0 && idx < nodesData.length) ? idx : 0;
+      activeIdx = safeIdx;
+      const item = nodesData[safeIdx];
+      document.getElementById('cli-badge').textContent = item.badge;
+      document.getElementById('cli-title').textContent = item.title;
+      document.getElementById('cli-note').textContent = item.note;
+      document.getElementById('cli-code').textContent = item.code;
+
+      nodesData.forEach((_, i) => {
+        const rect = document.getElementById(`node-rect-${i}`);
+        if (rect) rect.classList.toggle('active', i === safeIdx);
+        const btn = document.getElementById(`nbtn-${i}`);
+        if (btn) btn.classList.toggle('active', i === safeIdx);
+      });
+    }
+
+    function copyCLI() {
+      const item = nodesData[activeIdx] || nodesData[0];
+      const ta = document.createElement('textarea');
+      ta.value = item.code;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        showToast(document.execCommand('copy') ? 'CLI commands copied' : 'Copy failed');
+      } catch (_) {
+        showToast('Copy failed');
+      }
+      ta.remove();
+    }
+
+    function showToast(msg) {
+      const c = document.getElementById('toast-container');
+      if (!c) return;
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-lg ui-toast font-mono text-xs';
+      el.innerHTML = `<i class="fa-solid fa-circle-check text-sky-400"></i><span></span>`;
+      el.querySelector('span').textContent = String(msg || '');
+      c.appendChild(el);
+      setTimeout(() => el.remove(), 2400);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => selectNode(0));
+  </script>
+
+  <!-- Smooth Scroll to Top Button -->
+  <button type="button" id="scroll-top-btn" class="scroll-top-btn" aria-label="Scroll to top" title="Back to top">
+    <i class="fa-solid fa-arrow-up text-xs"></i>
+  </button>
+
+  <!-- Floating Sticky CLI Assistant Button -->
+  <a href="cli.html" class="cli-floating-btn" aria-label="Open CLI Assistant" title="Open Interactive CLI Assistant">
+    <span class="cli-fab-icon">
+      <i class="fa-solid fa-terminal"></i>
+      <span class="cli-fab-dot" aria-hidden="true"></span>
+    </span>
+    <span class="cli-fab-text">
+      <span class="cli-fab-title">CLI Assistant</span>
+      <span class="cli-fab-sub">Interactive Console</span>
+    </span>
+    <span class="cli-fab-arrow" aria-hidden="true">
+      <i class="fa-solid fa-arrow-right"></i>
+    </span>
+  </a>
+
+  <script src="js/network-bg.js"></script>
+  <script>
+    (function () {
+      const btn = document.getElementById('scroll-top-btn');
+      if (!btn) return;
+      window.addEventListener('scroll', () => {
+        btn.classList.toggle('visible', (window.scrollY || window.pageYOffset) > 280);
+      }, { passive: true });
+      btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    })();
+  </script>
+</body>
+</html>

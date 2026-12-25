@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="bn" class="scroll-smooth" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CLI Assistant — mitul.net | Interactive Networking Console</title>
+
+  <!-- Theme Boot (prevents flash before paint) -->
+  <script src="js/theme.js"></script>
+
+  <!-- Tailwind CSS CDN (matches index.html layout & utilities) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- FontAwesome Icons CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Shared mitul.net Theme & Terminal Styles -->
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <style>
+    /* Ensure CLI terminal window adapts cleanly inside the structured grid */
+    #fullTerminal .terminal-window,
+    #mikrotikTerminal .terminal-window {
+      height: 100%;
+      min-height: 490px;
+      max-height: 700px;
+      border-radius: 14px;
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-card-hover);
+    }
+    #fullTerminal .terminal-body,
+    #mikrotikTerminal .terminal-body {
+      flex: 1;
+      min-height: 360px;
+      max-height: none;
+    }
+    #mikrotik-section {
+      scroll-margin-top: 84px;
+    }
+    .mt-sidebar-scroll {
+      max-height: 585px;
+      overflow-y: auto;
+      padding-right: 0.25rem;
+      scrollbar-width: thin;
+      scroll-behavior: smooth;
+    }
+    .mt-sidebar-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .mt-sidebar-scroll::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 999px;
+    }
+    .cli-cmd-btn {
+      width: 100%;
+      justify-content: space-between;
+      padding: 0.48rem 0.72rem;
+      border-radius: 9px;
+      font-size: 0.76rem;
+    }
+    .cli-cmd-btn .cmd-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 0;
+    }
+    .cli-cmd-btn .cmd-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--sky-soft);
+      color: var(--sky);
+      font-size: 0.68rem;
+      flex-shrink: 0;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+    .cli-cmd-btn:hover .cmd-icon {
+      background: var(--sky);
+      color: #05070a;
+    }
+    html[data-theme="light"] .cli-cmd-btn:hover .cmd-icon {
+      color: #ffffff;
+    }
+    .cli-cmd-btn .cmd-arrow {
+      font-size: 0.65rem;
+      opacity: 0.5;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+    .cli-cmd-btn:hover .cmd-arrow {
+      opacity: 1;
+      transform: translateX(2px);
+    }
+    .cli-quick-scroll {
+      display: flex;
+      gap: 0.42rem;
+      overflow-x: auto;
+      padding-bottom: 0.25rem;
+      scrollbar-width: none;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+    }
+    .cli-quick-scroll::-webkit-scrollbar {
+      display: none;
+    }
+    @media (max-width: 1023px) {
+      #fullTerminal .terminal-window,
+      #mikrotikTerminal .terminal-window {
+        min-height: 440px;
+        max-height: 70vh;
+      }
+      .mt-sidebar-scroll {
+        max-height: none;
+      }
+    }
+    @media (max-width: 640px) {
+      #fullTerminal .terminal-window,
+      #mikrotikTerminal .terminal-window {
+        min-height: 390px;
+        max-height: 66vh;
+      }
+      #fullTerminal .terminal-body,
+      #mikrotikTerminal .terminal-body {
+        min-height: 270px;
+      }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased site-grid-bg relative min-h-screen flex flex-col">
+
+  <!-- Unified Animated Network Topology Canvas -->
+  <canvas id="network-canvas" class="site-network-canvas" aria-hidden="true"></canvas>
+
+  <!-- Top Navigation Bar (Matches index.html — no CLI button inside header) -->
+  <header class="sticky top-0 z-40 mitul-header">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 md:h-18 gap-3">
+        <!-- Brand Logo & Console Status -->
+        <a href="index.html" class="flex items-center gap-2.5 shrink-0">
+          <div class="w-9 h-9 rounded-lg mitul-brand-icon flex items-center justify-center">
+            <i class="fa-solid fa-network-wired text-sm"></i>
+          </div>
+          <div class="leading-tight">
+            <span class="mitul-brand-text text-base sm:text-lg tracking-tight block">
+              mitul<span class="dot-net">.net</span>
+            </span>
+            <div class="flex items-center gap-1.5 text-[10px] font-mono text-ink-muted">
+              <span class="inline-block h-1.5 w-1.5 rounded-full status-dot"></span>
+              <span>CLI Engine Ready</span>
+            </div>
+          </div>
+        </a>
+
+        <!-- Desktop Nav Links (with specific icons) -->
+        <nav class="hidden lg:flex items-center gap-0.5 mitul-nav-group px-1.5 py-1 rounded-xl" aria-label="Primary navigation">
+          <a href="index.html" class="mitul-nav-link px-3 py-1.5 rounded-lg text-xs font-medium">
+            <i class="fa-solid fa-house"></i><span>Home</span>
+          </a>
+          <a href="portfolio.html#skills" class="mitul-nav-link px-3 py-1.5 rounded-lg text-xs font-medium">
+            <i class="fa-solid fa-layer-group"></i><span>Skills</span>
+          </a>
+          <a href="network-projects.html" class="mitul-nav-link px-3 py-1.5 rounded-lg text-xs font-medium">
+            <i class="fa-solid fa-diagram-project"></i><span>Projects</span>
+          </a>
+          <a href="commands.html" class="mitul-nav-link px-3 py-1.5 rounded-lg text-xs font-medium">
+            <i class="fa-solid fa-book"></i><span>Commands</span>
+          </a>
+          <a href="portfolio.html#experience" class="mitul-nav-link px-3 py-1.5 rounded-lg text-xs font-medium">
+            <i class="fa-solid fa-award"></i><span>Credentials</span>
+          </a>
+          <a href="portfolio.html#contact" class="mitul-nav-link px-3 py-1.5 rounded-lg text-xs font-medium">
+            <i class="fa-solid fa-envelope"></i><span>Contact</span>
+          </a>
+        </nav>
+
+        <!-- Action Buttons + Theme Toggle -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" data-theme-toggle class="theme-toggle-btn" aria-label="Toggle color theme" aria-pressed="false">
+            <span class="theme-icon"><i data-theme-icon class="fa-solid fa-sun text-xs"></i></span>
+            <span data-theme-label>Light</span>
+          </button>
+
+          <a href="commands.html" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-mono ui-btn-secondary">
+            <i class="fa-solid fa-book-open text-sky-accent"></i>
+            <span>Cheat Sheet</span>
+          </a>
+
+          <a href="portfolio.html#contact" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-mono ui-btn-sky">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span>Hire Me</span>
+          </a>
+
+          <!-- Mobile Menu Toggle -->
+          <button id="mobile-menu-btn" type="button" aria-label="Toggle Menu" class="lg:hidden p-2 rounded-lg ui-btn-secondary">
+            <i class="fa-solid fa-bars text-sm" id="mobile-menu-icon"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown Navigation -->
+    <div id="mobile-menu" class="hidden lg:hidden border-t border-theme bg-theme-page px-4 pt-3 pb-5 space-y-1 shadow-xl">
+      <a href="index.html" class="mobile-nav-link flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium text-ink-2 hover:bg-[var(--sky-soft)] hover:text-sky-accent transition-colors">
+        <i class="fa-solid fa-house w-4 text-center text-sky-accent"></i><span>Home</span>
+      </a>
+      <a href="portfolio.html#skills" class="mobile-nav-link flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium text-ink-2 hover:bg-[var(--sky-soft)] hover:text-sky-accent transition-colors">
+        <i class="fa-solid fa-layer-group w-4 text-center text-sky-accent"></i><span>Skills</span>
+      </a>
+      <a href="network-projects.html" class="mobile-nav-link flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium text-ink-2 hover:bg-[var(--sky-soft)] hover:text-sky-accent transition-colors">
+        <i class="fa-solid fa-diagram-project w-4 text-center text-sky-accent"></i><span>Projects</span>
+      </a>
+      <a href="commands.html" class="mobile-nav-link flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium text-ink-2 hover:bg-[var(--sky-soft)] hover:text-sky-accent transition-colors">
+        <i class="fa-solid fa-book w-4 text-center text-sky-accent"></i><span>Commands Guide</span>
+      </a>
+      <a href="portfolio.html#experience" class="mobile-nav-link flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium text-ink-2 hover:bg-[var(--sky-soft)] hover:text-sky-accent transition-colors">
+        <i class="fa-solid fa-award w-4 text-center text-sky-accent"></i><span>Credentials</span>
+      </a>
+      <a href="portfolio.html#contact" class="mobile-nav-link flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium text-ink-2 hover:bg-[var(--sky-soft)] hover:text-sky-accent transition-colors">
+        <i class="fa-solid fa-envelope w-4 text-center text-sky-accent"></i><span>Contact</span>
+      </a>
+      <div class="pt-3 flex flex-col sm:flex-row gap-2">
+        <a href="commands.html" class="flex-1 py-2.5 rounded-lg text-xs font-mono ui-btn-secondary flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-book-open text-sky-accent"></i><span>Cheat Sheet</span>
+        </a>
+        <a href="portfolio.html#contact" class="flex-1 py-2.5 rounded-lg text-xs font-mono ui-btn-sky flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-paper-plane"></i><span>Hire Me</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content (structured cleanly like index.html) -->
+  <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10 space-y-6">
+
+    <!-- Page Intro Header -->
+    <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+      <div class="space-y-2.5 max-w-3xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md ui-badge font-mono text-[11px] font-semibold tracking-wide">
+          <i class="fa-solid fa-terminal"></i>
+          <span>INTERACTIVE CISCO IOS &amp; ROUTEROS CONSOLE</span>
+        </div>
+        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-ink leading-[1.12]">
+          CLI <span class="text-sky-accent">Assistant</span> &amp; Command Lab
+        </h1>
+        <p class="text-ink-muted text-sm sm:text-base leading-relaxed">
+          যেকোনো নেটওয়ার্কিং কমান্ড (যেমন <span class="font-mono text-sky-accent font-semibold">routing</span>, <span class="font-mono text-sky-accent font-semibold">vlan</span>, <span class="font-mono text-sky-accent font-semibold">satik</span>, <span class="font-mono text-sky-accent font-semibold">ospf</span>, <span class="font-mono text-sky-accent font-semibold">dns</span>, <span class="font-mono text-sky-accent font-semibold">acl</span>) টাইপ করুন অথবা পাশের বাটনে ক্লিক করে কনফিগারেশন দেখুন ও কপি করুন।
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+        <a href="#mikrotik-section" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-mono ui-btn-sky inline-flex items-center gap-2">
+          <i class="fa-solid fa-server"></i>
+          <span>CLI MikroTik</span>
+          <i class="fa-solid fa-arrow-down text-[11px]"></i>
+        </a>
+        <a href="commands.html" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-mono ui-btn-secondary inline-flex items-center gap-2">
+          <i class="fa-solid fa-book-open text-sky-accent"></i>
+          <span>Commands Guide</span>
+        </a>
+        <a href="network-projects.html" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-mono ui-btn-secondary inline-flex items-center gap-2">
+          <i class="fa-solid fa-diagram-project text-sky-accent"></i>
+          <span>5 Topologies</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Mobile/Tablet Horizontal Quick Command Strip -->
+    <div class="lg:hidden ui-card rounded-xl p-3">
+      <div class="flex items-center justify-between text-[10px] font-mono uppercase text-ink-muted mb-2 px-0.5">
+        <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-bolt text-sky-accent"></i> Quick Commands</span>
+        <span>Swipe &rarr;</span>
+      </div>
+      <div class="cli-quick-scroll" id="mobileQuickChips">
+        <button type="button" class="tag-btn featured" onclick="runCmd('routing')"><i class="fa-solid fa-route"></i><span>routing</span></button>
+        <button type="button" class="tag-btn" onclick="runCmd('vlan')"><i class="fa-solid fa-server"></i><span>vlan</span></button>
+        <button type="button" class="tag-btn" onclick="runCmd('inter-vlan')"><i class="fa-solid fa-right-left"></i><span>inter-vlan</span></button>
+        <button type="button" class="tag-btn" onclick="runCmd('satik')"><i class="fa-solid fa-arrow-right-long"></i><span>satik</span></button>
+        <button type="button" class="tag-btn" onclick="runCmd('rip')"><i class="fa-solid fa-rotate"></i><span>rip</span></button>
+        <button type="button" class="tag-btn" onclick="runCmd('ospf')"><i class="fa-solid fa-circle-nodes"></i><span>ospf</span></button>
+        <button type="button" class="tag-btn" onclick="runCmd('eigrp')"><i class="fa-solid fa-wave-square"></i><span>eigrp</span></button>
+        <button type="button" class="tag-btn" onclick="runCmd('dns')"><i class="fa-solid fa-globe"></i><span>dns</span></button>
+        <button type="button" class="tag-btn" onclick="runCmd('dhcp')"><i class="fa-solid fa-bolt"></i><span>dhcp</span></button>
+        <button type="button" class="tag-btn" onclick="runCmd('acl')"><i class="fa-solid fa-shield-halved"></i><span>acl</span></button>
+        <button type="button" class="tag-btn" onclick="runCmd('daynamik')"><i class="fa-solid fa-diagram-project"></i><span>daynamik</span></button>
+        <button type="button" class="tag-btn" onclick="runCmd('help')"><i class="fa-solid fa-circle-question"></i><span>help</span></button>
+      </div>
+    </div>
+
+    <!-- Primary 2-Column Interactive Workspace -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+      <!-- Left/Main: Interactive CLI Terminal -->
+      <div class="lg:col-span-8 xl:col-span-9 flex flex-col min-w-0">
+        <div id="fullTerminal" class="flex-1 flex flex-col min-h-0"></div>
+      </div>
+
+      <!-- Right Sidebar: Structured Command Palette & Tips -->
+      <aside class="lg:col-span-4 xl:col-span-3 flex flex-col gap-4">
+
+        <!-- Quick Command Palette Card -->
+        <div class="ui-card rounded-xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-theme">
+            <h2 class="font-mono text-xs font-bold uppercase tracking-wider text-sky-accent flex items-center gap-2">
+              <i class="fa-solid fa-bolt"></i>
+              <span>Quick Commands</span>
+            </h2>
+            <span class="px-2 py-0.5 rounded text-[10px] font-mono ui-badge font-semibold">11 CMDS</span>
+          </div>
+
+          <!-- Switching -->
+          <div class="space-y-1.5">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+              <i class="fa-solid fa-server text-sky-accent"></i>
+              <span>Switching</span>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
+              <button type="button" class="tag-btn cli-cmd-btn" onclick="runCmd('vlan')">
+                <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-server"></i></span><span>vlan</span></span>
+                <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+              </button>
+              <button type="button" class="tag-btn cli-cmd-btn" onclick="runCmd('inter-vlan')">
+                <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-right-left"></i></span><span>inter-vlan</span></span>
+                <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Routing -->
+          <div class="space-y-1.5">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+              <i class="fa-solid fa-code-branch text-sky-accent"></i>
+              <span>Routing Protocols</span>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
+              <button type="button" class="tag-btn featured cli-cmd-btn" onclick="runCmd('routing')">
+                <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-route"></i></span><span>routing (menu)</span></span>
+                <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+              </button>
+              <button type="button" class="tag-btn cli-cmd-btn" onclick="runCmd('satik')">
+                <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-arrow-right-long"></i></span><span>satik / static</span></span>
+                <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+              </button>
+              <button type="button" class="tag-btn cli-cmd-btn" onclick="runCmd('rip')">
+                <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-rotate"></i></span><span>rip (RIPv2)</span></span>
+                <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+              </button>
+              <button type="button" class="tag-btn cli-cmd-btn" onclick="runCmd('ospf')">
+                <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-circle-nodes"></i></span><span>ospf</span></span>
+                <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+              </button>
+              <button type="button" class="tag-btn cli-cmd-btn" onclick="runCmd('eigrp')">
+                <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-wave-square"></i></span><span>eigrp</span></span>
+                <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+              </button>
+              <button type="button" class="tag-btn cli-cmd-btn" onclick="runCmd('daynamik')">
+                <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-diagram-project"></i></span><span>daynamik</span></span>
+                <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Services & Security -->
+          <div class="space-y-1.5">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+              <i class="fa-solid fa-shield-halved text-sky-accent"></i>
+              <span>Services &amp; Security</span>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
+              <button type="button" class="tag-btn cli-cmd-btn" onclick="runCmd('dns')">
+                <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-globe"></i></span><span>dns</span></span>
+                <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+              </button>
+              <button type="button" class="tag-btn cli-cmd-btn" onclick="runCmd('dhcp')">
+                <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-bolt"></i></span><span>dhcp</span></span>
+                <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+              </button>
+              <button type="button" class="tag-btn cli-cmd-btn" onclick="runCmd('acl')">
+                <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-shield-halved"></i></span><span>acl</span></span>
+                <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Utility Buttons -->
+          <div class="pt-3 border-t border-theme grid grid-cols-2 gap-2">
+            <button type="button" onclick="runCmd('help')" class="py-2 px-3 rounded-lg text-xs font-mono ui-btn-secondary inline-flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-circle-question text-sky-accent"></i>
+              <span>Help</span>
+            </button>
+            <button type="button" onclick="if(window.fullTerm) window.fullTerm.clear()" class="py-2 px-3 rounded-lg text-xs font-mono ui-btn-secondary inline-flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-trash-can text-sky-accent"></i>
+              <span>Clear</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Shortcuts & Usage Card -->
+        <div class="ui-card rounded-xl p-4 sm:p-5 space-y-2.5">
+          <div class="font-mono text-[11px] uppercase tracking-wider text-sky-accent font-bold flex items-center gap-2">
+            <i class="fa-solid fa-keyboard"></i>
+            <span>Shortcuts</span>
+          </div>
+          <ul class="space-y-1.5 text-xs font-mono text-ink-muted">
+            <li class="flex items-center justify-between gap-2">
+              <span>Run command</span>
+              <span class="px-2 py-0.5 rounded ui-chip text-[10px]">Enter</span>
+            </li>
+            <li class="flex items-center justify-between gap-2">
+              <span>Command history</span>
+              <span class="px-2 py-0.5 rounded ui-chip text-[10px]">↑ / ↓</span>
+            </li>
+            <li class="flex items-center justify-between gap-2">
+              <span>Routing menu</span>
+              <span class="px-2 py-0.5 rounded ui-chip text-[10px]">routing</span>
+            </li>
+            <li class="flex items-center justify-between gap-2">
+              <span>Reset screen</span>
+              <span class="px-2 py-0.5 rounded ui-chip text-[10px]">clear</span>
+            </li>
+          </ul>
+        </div>
+
+      </aside>
+    </section>
+
+    <!-- ================================================================
+         SECTION 2: CLI MIKROTIK (RouterOS v7 Step-by-Step Console)
+         ================================================================ -->
+    <section id="mikrotik-section" class="pt-6 sm:pt-8 border-t border-theme space-y-6 pb-10">
+
+      <!-- MikroTik Section Header -->
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+        <div class="space-y-2.5 max-w-3xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md ui-badge font-mono text-[11px] font-semibold tracking-wide">
+            <i class="fa-solid fa-gear"></i>
+            <span>MIKROTIK ROUTEROS v7 • STEP-BY-STEP GUIDE</span>
+          </div>
+          <h2 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-ink leading-[1.12]">
+            CLI <span class="text-sky-accent">MikroTik</span> Console
+          </h2>
+          <p class="text-ink-muted text-sm sm:text-base leading-relaxed">
+            MikroTik রাউটারে যেকোনো কনফিগারেশন করতে <span class="text-ink font-semibold">কোনটার পর কোনটা করতে হয়</span> (Step 1 &rarr; Step 2 &rarr; Step 3...) তার প্রায় সম্পূর্ণ গাইড এখানে আছে — Basic Setup, PPPoE, Hotspot, Dual-WAN, PCC Load Balance, VLAN, Queue, Firewall, WireGuard VPN ও Backup পর্যন্ত।
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button type="button" onclick="runMtCmd('basic')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-mono ui-btn-sky inline-flex items-center gap-2">
+            <i class="fa-solid fa-play text-[11px]"></i>
+            <span>Start Basic Setup</span>
+          </button>
+          <button type="button" onclick="runMtCmd('help')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-mono ui-btn-secondary inline-flex items-center gap-2">
+            <i class="fa-solid fa-list-check text-sky-accent"></i>
+            <span>All 30 Tasks</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile/Tablet Swipeable MikroTik Quick Strip -->
+      <div class="lg:hidden ui-card rounded-xl p-3">
+        <div class="flex items-center justify-between text-[10px] font-mono uppercase text-ink-muted mb-2 px-0.5">
+          <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-bolt text-sky-accent"></i> MikroTik Quick Tasks</span>
+          <span>Swipe &rarr;</span>
+        </div>
+        <div class="cli-quick-scroll" id="mobileMtChips">
+          <button type="button" class="tag-btn featured" onclick="runMtCmd('basic')"><i class="fa-solid fa-wand-magic-sparkles"></i><span>basic</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('ip')"><i class="fa-solid fa-ethernet"></i><span>ip</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('user')"><i class="fa-solid fa-user-shield"></i><span>user</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('nat')"><i class="fa-solid fa-share-nodes"></i><span>nat</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('dhcp')"><i class="fa-solid fa-bolt"></i><span>dhcp</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('dns')"><i class="fa-solid fa-globe"></i><span>dns</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('pppoe-client')"><i class="fa-solid fa-plug"></i><span>pppoe-client</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('pppoe-server')"><i class="fa-solid fa-tower-broadcast"></i><span>pppoe-server</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('hotspot')"><i class="fa-solid fa-wifi"></i><span>hotspot</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('dual-wan')"><i class="fa-solid fa-code-branch"></i><span>dual-wan</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('load-balance')"><i class="fa-solid fa-scale-balanced"></i><span>load-balance</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('bridge')"><i class="fa-solid fa-link"></i><span>bridge</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('vlan')"><i class="fa-solid fa-layer-group"></i><span>vlan</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('routing')"><i class="fa-solid fa-route"></i><span>routing</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('queue')"><i class="fa-solid fa-gauge-high"></i><span>queue</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('pcq')"><i class="fa-solid fa-sliders"></i><span>pcq</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('firewall')"><i class="fa-solid fa-shield-halved"></i><span>firewall</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('block')"><i class="fa-solid fa-ban"></i><span>block</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('mac')"><i class="fa-solid fa-fingerprint"></i><span>mac</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('wireguard')"><i class="fa-solid fa-lock"></i><span>wireguard</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('l2tp')"><i class="fa-solid fa-key"></i><span>l2tp</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('backup')"><i class="fa-solid fa-floppy-disk"></i><span>backup</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('netwatch')"><i class="fa-solid fa-heart-pulse"></i><span>netwatch</span></button>
+          <button type="button" class="tag-btn" onclick="runMtCmd('tools')"><i class="fa-solid fa-screwdriver-wrench"></i><span>tools</span></button>
+        </div>
+      </div>
+
+      <!-- MikroTik 2-Column Workspace -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+        <!-- Left/Main: Interactive MikroTik Terminal -->
+        <div class="lg:col-span-8 xl:col-span-9 flex flex-col min-w-0">
+          <div id="mikrotikTerminal" class="flex-1 flex flex-col min-h-0"></div>
+        </div>
+
+        <!-- Right Sidebar: Complete MikroTik Step-by-Step Task Palette -->
+        <aside class="lg:col-span-4 xl:col-span-3 flex flex-col gap-4">
+          <div class="ui-card rounded-xl p-4 sm:p-5 flex flex-col gap-3">
+            <div class="flex items-center justify-between pb-3 border-b border-theme">
+              <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-sky-accent flex items-center gap-2">
+                <i class="fa-solid fa-sitemap"></i>
+                <span>CLI MikroTik</span>
+              </h3>
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono ui-badge font-semibold">30 TASKS</span>
+            </div>
+
+            <div class="mt-sidebar-scroll space-y-4">
+
+              <!-- Basic & System -->
+              <div class="space-y-1.5">
+                <div class="text-[10px] font-mono uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                  <i class="fa-solid fa-wand-magic-sparkles text-sky-accent"></i>
+                  <span>Basic &amp; System Setup</span>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
+                  <button type="button" class="tag-btn featured cli-cmd-btn" onclick="runMtCmd('basic')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span><span>1. Basic Setup</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('ip')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-ethernet"></i></span><span>IP &amp; Gateway</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('user')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-user-shield"></i></span><span>User &amp; Hardening</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- NAT & Services -->
+              <div class="space-y-1.5">
+                <div class="text-[10px] font-mono uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                  <i class="fa-solid fa-globe text-sky-accent"></i>
+                  <span>NAT, DHCP &amp; Services</span>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('nat')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-share-nodes"></i></span><span>NAT / Port Fwd</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('dhcp')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-bolt"></i></span><span>DHCP Server</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('dns')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-globe"></i></span><span>DNS &amp; Redirect</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('ntp')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-clock"></i></span><span>NTP / Timezone</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- ISP / PPPoE / Dual-WAN -->
+              <div class="space-y-1.5">
+                <div class="text-[10px] font-mono uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                  <i class="fa-solid fa-tower-broadcast text-sky-accent"></i>
+                  <span>ISP, PPPoE &amp; Dual-WAN</span>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('pppoe-client')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-plug"></i></span><span>PPPoE Client</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('pppoe-server')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-tower-broadcast"></i></span><span>PPPoE Server</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('hotspot')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-wifi"></i></span><span>Wi-Fi Hotspot</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('dual-wan')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-code-branch"></i></span><span>Dual-WAN Failover</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('load-balance')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-scale-balanced"></i></span><span>PCC Load Balance</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Switching, Bridge & VLAN -->
+              <div class="space-y-1.5">
+                <div class="text-[10px] font-mono uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                  <i class="fa-solid fa-layer-group text-sky-accent"></i>
+                  <span>Bridge &amp; VLAN</span>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('bridge')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-link"></i></span><span>LAN Bridge</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('vlan')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-layer-group"></i></span><span>VLAN Filtering</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Routing -->
+              <div class="space-y-1.5">
+                <div class="text-[10px] font-mono uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                  <i class="fa-solid fa-route text-sky-accent"></i>
+                  <span>Routing Protocols</span>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
+                  <button type="button" class="tag-btn featured cli-cmd-btn" onclick="runMtCmd('routing')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-route"></i></span><span>Routing (Menu)</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('static')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-arrow-right-long"></i></span><span>Static Route</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('ospf')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-circle-nodes"></i></span><span>OSPF (v7)</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('bgp')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-diagram-project"></i></span><span>BGP Peering</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('rip')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-rotate"></i></span><span>RIP Routing</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- QoS & Bandwidth -->
+              <div class="space-y-1.5">
+                <div class="text-[10px] font-mono uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                  <i class="fa-solid fa-gauge-high text-sky-accent"></i>
+                  <span>Bandwidth &amp; QoS</span>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('queue')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-gauge-high"></i></span><span>Simple Queue</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('pcq')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-sliders"></i></span><span>PCQ Queue Tree</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Firewall & Security -->
+              <div class="space-y-1.5">
+                <div class="text-[10px] font-mono uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                  <i class="fa-solid fa-shield-halved text-sky-accent"></i>
+                  <span>Firewall &amp; Blocking</span>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('firewall')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-shield-halved"></i></span><span>Firewall Rules</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('block')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-ban"></i></span><span>Block Sites</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('mac')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-fingerprint"></i></span><span>MAC / Static ARP</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- VPN -->
+              <div class="space-y-1.5">
+                <div class="text-[10px] font-mono uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                  <i class="fa-solid fa-lock text-sky-accent"></i>
+                  <span>VPN &amp; Remote Access</span>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('wireguard')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-lock"></i></span><span>WireGuard VPN</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('l2tp')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-key"></i></span><span>L2TP / IPsec</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('sstp')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-shield"></i></span><span>SSTP SSL VPN</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Backup & Diagnostics -->
+              <div class="space-y-1.5">
+                <div class="text-[10px] font-mono uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                  <i class="fa-solid fa-screwdriver-wrench text-sky-accent"></i>
+                  <span>Backup &amp; Diagnostics</span>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('backup')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-floppy-disk"></i></span><span>Backup &amp; Export</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('netwatch')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-heart-pulse"></i></span><span>Netwatch Alert</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                  <button type="button" class="tag-btn cli-cmd-btn" onclick="runMtCmd('tools')">
+                    <span class="cmd-left"><span class="cmd-icon"><i class="fa-solid fa-screwdriver-wrench"></i></span><span>Torch &amp; Tools</span></span>
+                    <i class="fa-solid fa-chevron-right cmd-arrow"></i>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Utility Row -->
+            <div class="pt-3 border-t border-theme grid grid-cols-2 gap-2">
+              <button type="button" onclick="runMtCmd('help')" class="py-2 px-3 rounded-lg text-xs font-mono ui-btn-secondary inline-flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-list text-sky-accent"></i>
+                <span>All</span>
+              </button>
+              <button type="button" onclick="if(window.mikrotikTerm) window.mikrotikTerm.clear()" class="py-2 px-3 rounded-lg text-xs font-mono ui-btn-secondary inline-flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-trash-can text-sky-accent"></i>
+                <span>Clear</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- MikroTik Setup Order Quick Flow Strip -->
+      <div class="ui-card rounded-xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="font-mono text-xs font-bold uppercase tracking-wider text-sky-accent flex items-center gap-2">
+            <i class="fa-solid fa-list-ol"></i>
+            <span>নতুন MikroTik রাউটার সেটআপের সঠিক সিরিয়াল (Step-by-Step Order)</span>
+          </div>
+          <span class="text-[11px] font-mono text-ink-muted">যেকোনো ধাপে ক্লিক করুন</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="tag-btn featured" onclick="runMtCmd('basic')"><i class="fa-solid fa-1"></i><span>Identity &amp; Rename</span></button>
+          <span class="text-sky-accent font-mono text-xs">&rarr;</span>
+          <button type="button" class="tag-btn" onclick="runMtCmd('ip')"><i class="fa-solid fa-2"></i><span>WAN / LAN IP</span></button>
+          <span class="text-sky-accent font-mono text-xs">&rarr;</span>
+          <button type="button" class="tag-btn" onclick="runMtCmd('static')"><i class="fa-solid fa-3"></i><span>Default Route</span></button>
+          <span class="text-sky-accent font-mono text-xs">&rarr;</span>
+          <button type="button" class="tag-btn" onclick="runMtCmd('dns')"><i class="fa-solid fa-4"></i><span>DNS Server</span></button>
+          <span class="text-sky-accent font-mono text-xs">&rarr;</span>
+          <button type="button" class="tag-btn" onclick="runMtCmd('nat')"><i class="fa-solid fa-5"></i><span>NAT Masquerade</span></button>
+          <span class="text-sky-accent font-mono text-xs">&rarr;</span>
+          <button type="button" class="tag-btn" onclick="runMtCmd('dhcp')"><i class="fa-solid fa-6"></i><span>DHCP / PPPoE</span></button>
+          <span class="text-sky-accent font-mono text-xs">&rarr;</span>
+          <button type="button" class="tag-btn" onclick="runMtCmd('queue')"><i class="fa-solid fa-7"></i><span>Queue / QoS</span></button>
+          <span class="text-sky-accent font-mono text-xs">&rarr;</span>
+          <button type="button" class="tag-btn" onclick="runMtCmd('firewall')"><i class="fa-solid fa-8"></i><span>Firewall &amp; Security</span></button>
+          <span class="text-sky-accent font-mono text-xs">&rarr;</span>
+          <button type="button" class="tag-btn" onclick="runMtCmd('backup')"><i class="fa-solid fa-9"></i><span>Backup (.rsc)</span></button>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Footer (Matches index.html) -->
+  <footer class="relative z-10 mitul-footer py-7">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-network-wired text-sky-accent"></i>
+        <span class="mitul-brand-text font-bold">mitul<span class="dot-net">.net</span></span>
+        <span>• Interactive CLI Assistant</span>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-4">
+        <a href="index.html" class="inline-flex items-center gap-1.5 hover:text-sky-accent transition-colors"><i class="fa-solid fa-house text-[10px]"></i><span>Home</span></a>
+        <a href="commands.html" class="inline-flex items-center gap-1.5 hover:text-sky-accent transition-colors"><i class="fa-solid fa-book text-[10px]"></i><span>Commands</span></a>
+        <a href="network-projects.html" class="inline-flex items-center gap-1.5 hover:text-sky-accent transition-colors"><i class="fa-solid fa-diagram-project text-[10px]"></i><span>Projects</span></a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Smooth Scroll to Top Button -->
+  <button type="button" id="scroll-top-btn" class="scroll-top-btn" aria-label="Scroll to top" title="Back to top">
+    <i class="fa-solid fa-arrow-up text-xs"></i>
+  </button>
+
+  <!-- Floating Sticky HOME Button (Exact twin of index.html's CLI Assistant floating button!) -->
+  <a href="index.html" class="cli-floating-btn" aria-label="Back to Home Page" title="Go to Home Page">
+    <span class="cli-fab-icon">
+      <i class="fa-solid fa-house"></i>
+      <span class="cli-fab-dot" aria-hidden="true"></span>
+    </span>
+    <span class="cli-fab-text">
+      <span class="cli-fab-title">Home Page</span>
+      <span class="cli-fab-sub">Back to Portfolio</span>
+    </span>
+    <span class="cli-fab-arrow" aria-hidden="true">
+      <i class="fa-solid fa-arrow-right"></i>
+    </span>
+  </a>
+
+  <!-- Scripts -->
+  <script src="js/network-bg.js"></script>
+  <script src="js/commands-data.js"></script>
+  <script src="js/terminal.js"></script>
+  <script src="js/mikrotik-data.js"></script>
+  <script src="js/mikrotik-terminal.js"></script>
+  <script>
+    function runCmd(cmd) {
+      if (window.fullTerm) {
+        window.fullTerm.runCommand(cmd);
+        const termEl = document.getElementById("fullTerminal");
+        if (termEl && window.innerWidth < 1024) {
+          const top = termEl.getBoundingClientRect().top + window.scrollY - 78;
+          window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+        }
+      }
+    }
+
+    function runMtCmd(cmd) {
+      if (window.mikrotikTerm) {
+        window.mikrotikTerm.runCommand(cmd);
+        const termEl = document.getElementById("mikrotikTerminal");
+        if (termEl && window.innerWidth < 1024) {
+          const top = termEl.getBoundingClientRect().top + window.scrollY - 78;
+          window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+        }
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      window.fullTerm = window.initNetTerminal("fullTerminal", {
+        defaultPrompt: "mitul.net#"
+      });
+      window.mikrotikTerm = window.initMikroTikTerminal("mikrotikTerminal", {
+        defaultPrompt: "[admin@mitul.net] >"
+      });
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const queryCmd = urlParams.get("cmd");
+      if (queryCmd) {
+        setTimeout(() => {
+          window.fullTerm.runCommand(queryCmd);
+        }, 250);
+      }
+      const mtCmd = urlParams.get("mt");
+      if (mtCmd) {
+        setTimeout(() => {
+          const sec = document.getElementById("mikrotik-section");
+          if (sec) sec.scrollIntoView({ behavior: "smooth" });
+          window.mikrotikTerm.runCommand(mtCmd);
+        }, 350);
+      }
+
+      // Smooth anchor jump inside cli.html
+      document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener("click", (e) => {
+          const targetId = anchor.getAttribute("href");
+          if (!targetId || targetId === "#") return;
+          const targetEl = document.querySelector(targetId);
+          if (!targetEl) return;
+          e.preventDefault();
+          const top = targetEl.getBoundingClientRect().top + window.scrollY - 78;
+          window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+        });
+      });
+
+      // Mobile menu toggle
+      const mobileMenuBtn = document.getElementById("mobile-menu-btn");
+      const mobileMenu = document.getElementById("mobile-menu");
+      const mobileMenuIcon = document.getElementById("mobile-menu-icon");
+      if (mobileMenuBtn && mobileMenu && mobileMenuIcon) {
+        mobileMenuBtn.addEventListener("click", () => {
+          mobileMenu.classList.toggle("hidden");
+          const isOpen = !mobileMenu.classList.contains("hidden");
+          mobileMenuIcon.className = isOpen ? "fa-solid fa-xmark text-sm" : "fa-solid fa-bars text-sm";
+        });
+      }
+
+      // Smooth horizontal wheel scroll for mobile chips strips
+      ["mobileQuickChips", "mobileMtChips"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener("wheel", (e) => {
+          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            el.scrollBy({ left: e.deltaY * 1.4, behavior: "smooth" });
+          }
+        }, { passive: false });
+      });
+
+      // Scroll-to-top visibility
+      const scrollTopBtn = document.getElementById("scroll-top-btn");
+      window.addEventListener("scroll", () => {
+        if (scrollTopBtn) {
+          scrollTopBtn.classList.toggle("visible", (window.scrollY || window.pageYOffset) > 280);
+        }
+      }, { passive: true });
+      if (scrollTopBtn) {
+        scrollTopBtn.addEventListener("click", () => {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      }
+    });
+  </script>
+</body>
+</html>
